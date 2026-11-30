@@ -415,9 +415,19 @@ function escapeCurrencyInMath(md: string): string {
   });
 }
 
+function fixMultilineBlockMath(md: string): string {
+  return md.replace(/\$\$([\s\S]*?)\$\$/g, (full, content) => {
+    if (!content.includes("\n")) return full;
+    const trimmed = content.replace(/^\n+/, "").replace(/\n+$/, "");
+    return `$$\n${trimmed}\n$$`;
+  });
+}
+
 function preprocessMarkdown(raw: string): string {
   return renameSourceAttrs(
-    collapseTagNewlines(escapeCurrencyInMath(unwrapBacktickMath(raw))),
+    collapseTagNewlines(
+      escapeCurrencyInMath(fixMultilineBlockMath(unwrapBacktickMath(raw))),
+    ),
   );
 }
 
