@@ -66,6 +66,31 @@ const execFileAsync = promisify(execFile);
 
 const s3 = new S3Client({ region: process.env.AWS_REGION! });
 
+// KaTeX's relative font URLs don't resolve inside the PDF page, so embed them
+async function getKatexCss(): Promise<string> {
+  const dist = path.join(process.cwd(), "node_modules/katex/dist");
+  const css = await fs.promises.readFile(
+    path.join(dist, "katex.min.css"),
+    "utf-8",
+  );
+  const files = [...new Set(css.match(/fonts\/[\w-]+\.woff2/g) ?? [])];
+  const fonts = new Map(
+    await Promise.all(
+      files.map(
+        async (file) =>
+          [
+            file,
+            await fs.promises.readFile(path.join(dist, file), "base64"),
+          ] as const,
+      ),
+    ),
+  );
+  return css.replace(
+    /url\((fonts\/[\w-]+\.woff2)\)/g,
+    (_, file) => `url(data:font/woff2;base64,${fonts.get(file)})`,
+  );
+}
+
 let _pdfCssPromise: Promise<string> | null = null;
 const getPdfCss = (): Promise<string> =>
   (_pdfCssPromise ??= Promise.all([
@@ -73,10 +98,7 @@ const getPdfCss = (): Promise<string> =>
       path.join(process.cwd(), "src/app/globals.css"),
       "utf-8",
     ),
-    fs.promises.readFile(
-      path.join(process.cwd(), "node_modules/katex/dist/katex.min.css"),
-      "utf-8",
-    ),
+    getKatexCss(),
   ]).then(([a, k]) => a + k));
 
 function sanitizeAiError(e: unknown): string {

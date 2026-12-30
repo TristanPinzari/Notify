@@ -3356,6 +3356,21 @@ a.rtip-src:hover {
   font-size: 1.21em;
 }
 
+/* PDF/print: nothing can scroll on paper, so wrap instead of clipping */
+@media print {
+  .doc pre,
+  .doc .katex-display {
+    overflow: visible;
+  }
+  .doc pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .doc .katex-display > .katex {
+    white-space: normal;
+  }
+}
+
 /* source footer */
 .srcfoot {
   margin-top: 22px;
