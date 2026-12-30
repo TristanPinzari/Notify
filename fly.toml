@@ -1,0 +1,19 @@
+app = "notify-worker-1"
+primary_region = "iad"
+
+kill_signal = "SIGTERM"
+kill_timeout = 120
+
+# Chromium and the worker together don't fit in 1GB, so PDF exports stall without swap
+swap_size_mb = 1024
+
+[build]
+  dockerfile = "Dockerfile.worker"
+
+# No [http_service]: the worker only polls Temporal, so Fly must never auto-stop it
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+[[restart]]
+  policy = "always"
